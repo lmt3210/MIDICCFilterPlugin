@@ -22,8 +22,6 @@
 
 #include "MIDICCFilter.h"
 
-// #define LT_AU_DEBUG
-
 
 AUDIOCOMPONENT_ENTRY(AUMIDIEffectFactory, MIDICCFilter)
 
@@ -126,6 +124,7 @@ OSStatus MIDICCFilter::GetParameterInfo(AudioUnitScope inScope,
     else
     {
         status = kAudioUnitErr_InvalidScope;
+    }
 
 #ifdef LT_AU_DEBUG
         char str1[LT_AU_MESSAGE_LENGTH] = { 0 };
@@ -135,8 +134,7 @@ OSStatus MIDICCFilter::GetParameterInfo(AudioUnitScope inScope,
                          "MIDICCFilter::GetParameterInfo ID = %{public}i, "
                          "returning %{public}s", id, str1);
 #endif
-    }
-    
+ 
     return status;
 }
 
@@ -155,39 +153,23 @@ OSStatus MIDICCFilter::GetPropertyInfo(AudioUnitPropertyID inID,
             case kAudioUnitProperty_CocoaUI:
                 outWritable = false;
                 outDataSize = sizeof(AudioUnitCocoaViewInfo);
-                status =  noErr;
+                return noErr;
                 break;
             case kAudioUnitProperty_MIDIOutputCallbackInfo:
                 outDataSize = sizeof(CFArrayRef);
                 outWritable = false;
-                status = noErr;
+                return noErr;
                 break;
             case kAudioUnitProperty_MIDIOutputCallback:
                 outDataSize = sizeof(AUMIDIOutputCallbackStruct);
                 outWritable = true;
-                status = noErr;
-                break;
-            default:
-                status = kAudioUnitErr_InvalidProperty;
+                return noErr;
                 break;
         }
     }
-    else
-    {
-        status = kAudioUnitErr_InvalidScope;
-    }
 
-#ifdef LT_AU_DEBUG
-    char str1[LT_AU_MESSAGE_LENGTH] = { 0 };
-    char str2[LT_AU_MESSAGE_LENGTH] = { 0 };
-    propertyIDToString(inID, str1);
-    statusToString(status, str2);
-    os_log_with_type(mLog, OS_LOG_TYPE_INFO,
-                     "MIDICCFilter::GetPropertyInfo ID = %{public}s, "
-                     "returning %{public}s", str1, str2);
-#endif
-
-    return status;
+    return AUMIDIEffectBase::GetPropertyInfo(inID, inScope, inElement,
+                                             outDataSize, outWritable);
 }
 
 OSStatus MIDICCFilter::GetProperty(AudioUnitPropertyID inID,
@@ -207,7 +189,7 @@ OSStatus MIDICCFilter::GetProperty(AudioUnitPropertyID inID,
                 CFArrayCreate(NULL, (const void **)strs, 1,
                               &kCFTypeArrayCallBacks);
             *(CFArrayRef *)outData = callbackArray;
-            status = noErr;
+            return noErr;
         }
         else if (inID == kAudioUnitProperty_CocoaUI)
         {
@@ -239,25 +221,12 @@ OSStatus MIDICCFilter::GetProperty(AudioUnitPropertyID inID,
             CFStringRef className = CFSTR("MIDICCFilter_ViewFactory");
             AudioUnitCocoaViewInfo cocoaInfo = { bundleURL, { className } };
             *((AudioUnitCocoaViewInfo *)outData) = cocoaInfo;
-            status = noErr;
+            return noErr;
         }
     }
-    else
-    {
-        status = kAudioUnitErr_InvalidScope;
-    }
 
-#ifdef LT_AU_DEBUG
-    char str1[LT_AU_MESSAGE_LENGTH] = { 0 };
-    char str2[LT_AU_MESSAGE_LENGTH] = { 0 };
-    propertyIDToString(inID, str1);
-    statusToString(status, str2);
-    os_log_with_type(mLog, OS_LOG_TYPE_INFO,
-                     "MIDICCFilter::GetProperty ID = %{public}s, "
-                     "returning %{public}s", str1, str2);
-#endif
-
-    return status;
+    // If we've gotten this far, handle the standard properties
+    return AUMIDIEffectBase::GetProperty(inID, inScope, inElement, outData);
 }
 
 OSStatus MIDICCFilter::SetProperty(AudioUnitPropertyID inID,
@@ -274,31 +243,18 @@ OSStatus MIDICCFilter::SetProperty(AudioUnitPropertyID inID,
         {
             if (inDataSize < sizeof(AUMIDIOutputCallbackStruct))
             {
-                status = kAudioUnitErr_InvalidPropertyValue;
+                return kAudioUnitErr_InvalidPropertyValue;
             }
             else
             {
                 mCallback = *((AUMIDIOutputCallbackStruct *)inData);
-                status = noErr;
+                return noErr;
             }
         }
     }
-    else
-    {
-        status = kAudioUnitErr_InvalidScope;
-    }
 
-#ifdef LT_AU_DEBUG
-    char str1[LT_AU_MESSAGE_LENGTH] = { 0 };
-    char str2[LT_AU_MESSAGE_LENGTH] = { 0 };
-    propertyIDToString(inID, str1);
-    statusToString(status, str2);
-    os_log_with_type(mLog, OS_LOG_TYPE_INFO,
-                     "MIDICCFilter::SetProperty ID = %{public}s, "
-                     "returning %{public}s", str1, str2);
-#endif
-
-    return status;
+    return AUMIDIEffectBase::SetProperty(inID, inScope, inElement,
+                                         inData, inDataSize);
 }
 
 OSStatus MIDICCFilter::HandleMidiEvent(UInt8 status, UInt8 channel,

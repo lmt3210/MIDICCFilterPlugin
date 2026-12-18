@@ -30,7 +30,7 @@
 #define LT_NO_COCOA
 #include "LTLog.h"
 
-#define kMIDICCFilterVersion 0x010001
+#define kMIDICCFilterVersion 0x010002
 #define kMIDIPacketListSize 2048
 
 // Parameters

@@ -27,8 +27,6 @@
 #import "MIDICCFilter_UIView.h"
 #import "MIDICCFilter_ViewFactory.h"
 
-// #define LT_AU_DEBUG
-
 // This listener responds to parameter changes and property notifications
 void EventListenerDispatcher(void *inRefCon, void *inObject,
     const AudioUnitEvent *inEvent, UInt64 inHostTime, Float32 inValue)
@@ -387,18 +385,48 @@ void EventListenerDispatcher(void *inRefCon, void *inObject,
                    "error = %i", err);
         }
 
+        // Add listeners for parameter changes
+        AudioUnitEvent auEvent;
+        
+        for (int i = 0; i < kMIDICCNumberOfCCs; i++)
+        {
+            auEvent.mArgument.mParameter.mAudioUnit = mAU;
+            auEvent.mArgument.mParameter.mParameterID = i;
+            auEvent.mArgument.mParameter.mScope = kAudioUnitScope_Global;
+            auEvent.mArgument.mParameter.mElement = 0;
+            
+            auEvent.mEventType = kAudioUnitEvent_ParameterValueChange;
+            err = AUEventListenerAddEventType(mAUEventListener,
+                                              (void *)CFBridgingRetain(self),
+                                              &auEvent);
+ 
+            if (err != noErr)
+            {
+                LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_ERROR,
+                      @"MIDICCFilter: Error from AUEventListenerAddEventType, "
+                      "error = %i", err);
+            }
+        }
+        
         // Add a listener for the changes in our custom property
         // The Audio unit will send a property change when the unit
         // is initialized
-        AudioUnitEvent auEvent;
         auEvent.mEventType = kAudioUnitEvent_PropertyChange;
         auEvent.mArgument.mProperty.mAudioUnit = mAU;
         auEvent.mArgument.mProperty.mPropertyID =
             kAudioUnitCustomPropertyInit;
         auEvent.mArgument.mProperty.mScope = kAudioUnitScope_Global;
         auEvent.mArgument.mProperty.mElement = 0;
-        AUEventListenerAddEventType(mAUEventListener,
-                                    (void *)CFBridgingRetain(self), &auEvent);
+        err = AUEventListenerAddEventType(mAUEventListener,
+                                          (void *)CFBridgingRetain(self),
+                                          &auEvent);
+ 
+        if (err != noErr)
+        {
+            LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_ERROR,
+                  @"MIDICCFilter: Error from AUEventListenerAddEventType, "
+                   "error = %i", err);
+        }
     }
 }
 
@@ -484,6 +512,40 @@ void EventListenerDispatcher(void *inRefCon, void *inObject,
             {
                 [self getParameterValues];
             }
+            break;
+        case kAUParameterListener_AnyParameter:
+#ifdef LT_AU_DEBUG
+    LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_INFO,
+          @"MIDICCFilter: eventListener kAUParameterListener_AnyParameter");
+#endif
+            break;
+        case kAudioUnitEvent_ParameterValueChange:
+            [self getParameterValues];
+#ifdef LT_AU_DEBUG
+    LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_INFO,
+          @"MIDICCFilter: eventListener "
+           "kAUParameterListener_ParameterValueChange");
+#endif
+            break;
+        case kAudioUnitEvent_BeginParameterChangeGesture:
+#ifdef LT_AU_DEBUG
+    LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_INFO,
+          @"MIDICCFilter: eventListener "
+           "kAudioUnitEvent_BeginParameterChangeGesture");
+#endif
+            break;
+        case kAudioUnitEvent_EndParameterChangeGesture:
+#ifdef LT_AU_DEBUG
+    LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_INFO,
+          @"MIDICCFilter: eventListener "
+           "kAudioUnitEvent_EndParameterChangeGesture");
+#endif
+            break;
+        default:
+#ifdef LT_AU_DEBUG
+    LTLog(mLog, LTLOG_NO_FILE, OS_LOG_TYPE_INFO,
+          @"MIDICCFilter: eventListener default");
+#endif
             break;
     }
 }
